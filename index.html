@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>MECH HEROES // High-Speed 3D Mech Arena</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; overscroll-behavior: none; background: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    #speed-lines {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      transition: opacity 0.1s ease;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 52%, rgba(56, 232, 255, 0.26) 100%),
+        repeating-conic-gradient(
+          from 0deg at 50% 50%,
+          rgba(56, 232, 255, 0.26) 0deg 1.8deg,
+          transparent 1.8deg 11deg
+        );
+      mask-image: radial-gradient(circle at 50% 50%, transparent 38%, black 84%);
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 38%, black 84%);
+    }
+    #screen-flash {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 13;
+      transition: opacity 0.16s ease-out;
+    }
+
+    /* TOP HUD (Safe-area aware for iPhone Dynamic Island / Notch!) */
+    #top-hud {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: env(safe-area-inset-left);
+      right: env(safe-area-inset-right);
+      display: flex; align-items: flex-start; justify-content: space-between;
+      padding: 0 14px; pointer-events: none; z-index: 10;
+    }
+    #pad-badge {
+      background: rgba(16, 185, 129, 0.9); color: #052e16;
+      border-radius: 999px; padding: 3px 10px;
+      font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+    }
+    #pad-badge.hidden { display: none; }
+    #radar-wrap {
+      width: 112px; height: 112px; position: relative;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.45));
+    }
+    #center-banner {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .target-pill {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1.5px solid rgba(56, 232, 255, 0.5);
+      border-radius: 6px; padding: 4px 16px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.11em;
+      text-transform: uppercase; color: #38e8ff;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+    .score-row {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 999px; padding: 3px 14px; font-size: 12px; font-weight: 800;
+    }
+    .p1-score { color: #38e8ff; }
+    .p2-score { color: #ff5a36; }
+    #timer-badge { font-family: ui-monospace, monospace; font-size: 15px; color: #fde047; }
+
+    #top-right-btns { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+    .mini-btn {
+      background: rgba(15, 23, 42, 0.84); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 6px;
+      padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn:hover { border-color: #38e8ff; color: #38e8ff; }
+
+    /* LIVE TUNING DRAWER */
+    #tune-drawer {
+      position: fixed; top: 52px; right: 16px; width: 242px; z-index: 25;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(56, 232, 255, 0.5);
+      border-radius: 10px; padding: 12px; font-size: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    }
+    #tune-drawer.hidden { display: none; }
+    .tune-row { margin-bottom: 9px; }
+    .tune-row label { display: flex; justify-content: space-between; margin-bottom: 3px; font-weight: 600; color: #cbd5e1; }
+    .tune-row input, .tune-row select { width: 100%; accent-color: #38e8ff; }
+
+    /* TELEGRAPHED RAIL WARNING BANNER */
+    #warning-banner {
+      position: fixed; top: 112px; left: 50%; transform: translateX(-50%);
+      background: rgba(185, 28, 28, 0.92); border: 2px solid #fde047;
+      border-radius: 6px; padding: 5px 16px;
+      font-size: 12px; font-weight: 900; letter-spacing: 0.1em; color: #fff;
+      opacity: 0; pointer-events: none; z-index: 16;
+      transition: opacity 0.1s;
+    }
+    #warning-banner.show { opacity: 1; animation: blinkWarn 0.22s infinite alternate; }
+    @keyframes blinkWarn { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
+
+    /* 3D-PROJECTED ARMORED CORE VI LOCK-ON RETICLE */
+    #lock-reticle { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 8; width: 0; height: 0; }
+    .reticle-box { position: absolute; left: -88px; top: -88px; width: 176px; height: 176px; }
+    .enemy-bars { position: absolute; left: -70px; top: -116px; width: 140px; text-align: center; }
+    #enemy-status-text {
+      font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9); margin-bottom: 2px; white-space: nowrap;
+    }
+    .bar-track {
+      height: 6px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255,255,255,0.25); border-radius: 2px;
+      overflow: hidden; margin-bottom: 3px;
+    }
+    #enemy-stagger-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ff5a36); }
+    #enemy-ap-fill { height: 100%; width: 100%; background: #ef4444; }
+
+    /* BIG COMIC CALLOUT BANNER */
+    #direct-hit-banner {
+      position: fixed; top: 23%; left: 50%; transform: translate(-50%, -50%) scale(0.75);
+      font-size: 34px; font-weight: 900; font-style: italic; letter-spacing: 0.04em;
+      color: #fde047; -webkit-text-stroke: 2px #0f172a;
+      text-shadow: 0 6px 24px rgba(249, 115, 22, 0.85);
+      opacity: 0; pointer-events: none; z-index: 15; text-align: center; white-space: nowrap;
+      transition: opacity 0.14s, transform 0.14s;
+    }
+    #direct-hit-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+
+    /* FLOATING DAMAGE POPUPS */
+    #popup-layer { position: fixed; inset: 0; pointer-events: none; z-index: 14; overflow: hidden; }
+    .pop-text {
+      position: absolute; transform: translate(-50%, -50%);
+      font-size: 16px; font-weight: 900; font-style: italic;
+      -webkit-text-stroke: 1px #0f172a; text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      animation: popUp 0.62s ease-out forwards;
+    }
+    .pop-big { font-size: 25px; -webkit-text-stroke: 1.5px #0f172a; animation: popUp 0.88s ease-out forwards; }
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, -30%) scale(0.8); }
+      25% { opacity: 1; transform: translate(-50%, -65%) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -145%) scale(1.0); }
+    }
+
+    /* BOTTOM HUD */
+    #bottom-hud {
+      position: fixed; bottom: 14px; left: 16px; right: 16px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+      pointer-events: none; z-index: 10;
+    }
+    #player-gauges {
+      width: 215px; background: rgba(15, 23, 42, 0.82);
+      border-left: 3px solid #38e8ff; border-radius: 6px; padding: 8px 10px; flex-shrink: 0;
+    }
+    .ap-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+    #player-ap-text { font-family: ui-monospace, monospace; color: #38e8ff; }
+    .g-bar { height: 7px; background: rgba(30, 41, 59, 0.95); border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
+    #player-ap-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); }
+    #player-en-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #0284c7, #38e8ff); }
+    #player-stagger-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .g-label { font-size: 9px; font-weight: 700; color: #94a3b8; display: flex; justify-content: space-between; margin-bottom: 2px; }
+    #overdrive-badge {
+      display: none; margin-top: 4px; background: #fde047; color: #0f172a;
+      font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 3px; letter-spacing: 0.08em;
+    }
+
+    #weapon-bar { display: flex; gap: 6px; margin: 0 auto; }
+    .w-slot {
+      width: 104px; background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.35); border-radius: 6px;
+      padding: 5px 7px; transition: border-color 0.1s, transform 0.1s;
+    }
+    .w-slot.ready { border-color: rgba(56, 232, 255, 0.65); }
+    .w-slot.active { border-color: #fde047; transform: translateY(-2px); }
+    .w-top { display: flex; justify-content: space-between; font-size: 8.5px; font-weight: 800; color: #94a3b8; }
+    .w-key { background: #334155; color: #fde047; padding: 1px 4px; border-radius: 3px; font-family: ui-monospace, monospace; }
+    .w-name { font-size: 10.5px; font-weight: 800; margin: 3px 0 4px; color: #f8fafc; white-space: nowrap; }
+    .w-meter { height: 4px; background: #1e293b; border-radius: 2px; overflow: hidden; }
+    .w-fill { height: 100%; width: 100%; background: #38e8ff; }
+    #slot-guard .w-fill { background: #a855f7; }
+    #slot-larm .w-fill { background: #ff8b1f; }
+    #slot-lback .w-fill { background: #facc15; }
+
+    /* ON-HUD KEYBOARD CONTROLS LEGEND */
+    #hud-controls {
+      width: 234px; background: rgba(15, 23, 42, 0.84);
+      border-right: 3px solid #f5a623; border-radius: 6px;
+      padding: 7px 9px; font-size: 10px; line-height: 1.5;
+      color: #cbd5e1; flex-shrink: 0;
+    }
+    .hc-title { font-size: 9px; font-weight: 900; letter-spacing: 0.1em; color: #f5a623; margin-bottom: 3px; }
+    .hc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+    .hc-k {
+      display: inline-block; min-width: 18px; text-align: center;
+      background: #334155; color: #fde047; font-weight: 900;
+      padding: 0 4px; border-radius: 3px; margin-right: 4px;
+      font-family: ui-monospace, monospace; font-size: 9px;
+    }
+
+    /* iPHONE & iPAD MULTI-TOUCH OVERLAY (Safe-area aware + Live Cooldown States!) */
+    #touch-controls { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
+    #touch-controls.hidden { display: none; }
+    #touch-stick-base {
+      position: absolute;
+      left: max(20px, calc(env(safe-area-inset-left) + 14px));
+      bottom: max(92px, calc(env(safe-area-inset-bottom) + 78px));
+      width: 118px; height: 118px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.38); border: 2px solid rgba(56, 232, 255, 0.6);
+      pointer-events: auto; display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+    #touch-stick-knob { width: 46px; height: 46px; border-radius: 50%; background: rgba(56, 232, 255, 0.8); border: 2px solid #fff; }
+    .tbtn-cluster {
+      position: absolute;
+      right: max(14px, calc(env(safe-area-inset-right) + 10px));
+      bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+      display: grid; grid-template-columns: repeat(4, 60px); gap: 8px; pointer-events: auto;
+    }
+    .tbtn {
+      width: 60px; height: 60px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.8);
+      font-size: 9.5px; font-weight: 900; color: #fff;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45); cursor: pointer;
+      transition: transform 0.08s, opacity 0.12s;
+    }
+    .tbtn:active { transform: scale(0.92); }
+    .tbtn.cooling { opacity: 0.36; filter: grayscale(0.5); }
+    #tbtn-fire { background: rgba(239, 68, 68, 0.84); }
+    #tbtn-bunker { background: rgba(249, 115, 22, 0.88); }
+    #tbtn-missiles { background: rgba(234, 179, 8, 0.88); color: #0f172a; }
+    #tbtn-rail { background: rgba(14, 165, 233, 0.88); }
+    #tbtn-boost { background: rgba(56, 189, 248, 0.88); color: #0f172a; }
+    #tbtn-jump { background: rgba(34, 197, 94, 0.84); }
+    #tbtn-guard { background: rgba(168, 85, 247, 0.88); }
+
+    /* START & ROUND OVERLAYS (Scrollable cleanly on short iPhone landscape!) */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at 50% 45%, rgba(15,23,42,0.58), rgba(15,23,42,0.92));
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card {
+      max-width: 610px; width: 100%; max-height: 92dvh; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid #38e8ff; border-radius: 14px;
+      padding: 18px 22px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .modal-card h1 { margin: 0 0 6px; font-size: 24px; font-weight: 900; letter-spacing: 0.06em; color: #38e8ff; font-style: italic; }
+    .modal-card p { margin: 0 0 12px; color: #cbd5e1; font-size: 12.5px; line-height: 1.45; }
+    .ctrl-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px;
+      text-align: left; background: rgba(30, 41, 59, 0.78);
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 11.5px;
+    }
+    .ctrl-grid b { color: #fde047; }
+    .cta-btn {
+      background: linear-gradient(90deg, #0284c7, #38e8ff);
+      color: #0f172a; border: none; border-radius: 8px;
+      padding: 11px 28px; font-size: 14px; font-weight: 900; letter-spacing: 0.08em;
+      cursor: pointer; text-transform: uppercase;
+      box-shadow: 0 0 24px rgba(56, 232, 255, 0.55);
+    }
+    .cta-btn:hover { filter: brightness(1.1); transform: scale(1.02); }
+
+    @media (max-width: 920px), (max-height: 480px) {
+      #weapon-bar, #hud-controls { display: none; }
+      #player-gauges { width: 162px; padding: 6px 8px; }
+      #bottom-hud {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+      }
+      #radar-wrap { width: 76px; height: 76px; }
+      #radar-canvas { width: 76px; height: 76px; }
+      .target-pill { font-size: 9.5px; padding: 3px 10px; }
+      .mini-btn { padding: 4px 7px; font-size: 10px; }
+      #touch-stick-base { width: 102px; height: 102px; bottom: max(78px, calc(env(safe-area-inset-bottom) + 68px)); }
+      #touch-stick-knob { width: 40px; height: 40px; }
+      .tbtn-cluster { grid-template-columns: repeat(4, 50px); gap: 6px; }
+      .tbtn { width: 50px; height: 50px; font-size: 8.5px; }
+      #tbtn-fire { width: 106px !important; }
+      #direct-hit-banner { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="speed-lines"></div>
+  <div id="screen-flash"></div>
+  <div id="popup-layer"></div>
+  <div id="direct-hit-banner">DIRECT HIT!</div>
+  <div id="warning-banner">⚠ INCOMING HYPER-RAIL — TAP [H] PARRY OR [SHIFT] DODGE!</div>
+
+  <!-- TOP HUD -->
+  <div id="top-hud">
+    <div id="radar-wrap"><canvas id="radar-canvas" width="112" height="112"></canvas></div>
+    <div id="center-banner">
+      <div id="stage-pill" class="target-pill">STAGE 1/4 · SUNLIT DAM COURTYARD</div>
+      <div class="score-row">
+        <span class="p1-score">AC-02 <span id="score-p1">0</span></span>
+        <span id="timer-badge">99</span>
+        <span class="p2-score"><span id="score-p2">0</span> AC-09</span>
+      </div>
+      <div id="round-badge" style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:#e2e8f0;text-shadow:0 1px 4px #000;">ROUND 1 · BEST OF 3</div>
+    </div>
+    <div id="top-right-btns">
+      <span id="pad-badge" class="hidden">PAD: SWITCH</span>
+      <button id="btn-next-stage" class="mini-btn">STAGE [N]</button>
+      <button id="btn-touch-toggle" class="mini-btn">TOUCH: OFF</button>
+      <button id="btn-mute" class="mini-btn">SFX: ON</button>
+      <button id="btn-tune" class="mini-btn">TUNE</button>
+    </div>
+  </div>
+
+  <!-- LIVE TUNING DRAWER -->
+  <div id="tune-drawer" class="hidden">
+    <div style="font-weight:900;color:#38e8ff;margin-bottom:8px;letter-spacing:0.06em;">ARCADE FEEL &amp; STAGE</div>
+    <div class="tune-row">
+      <label><span>Arena Stage</span></label>
+      <select id="sel-stage" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;">
+        <option value="0">1 · Skyway Overpass (48×200 Highway + Abyss)</option>
+        <option value="1">2 · Subterranean Bunker (Low-Ceiling Maze)</option>
+        <option value="2">3 · Terraced Dam Bowl (3-Tier Stepped Terrain)</option>
+        <option value="3">4 · Vertical Reactor Shaft (Low-G Cylinder)</option>
+      </select>
+    </div>
+    <div class="tune-row">
+      <label><span>Speed Multiplier</span><span id="val-speed">1.25×</span></label>
+      <input id="rng-speed" type="range" min="0.7" max="1.7" step="0.05" value="1.25" />
+    </div>
+    <div class="tune-row">
+      <label><span>Missile Salvo Size</span><span id="val-missiles">10</span></label>
+      <input id="rng-missiles" type="range" min="4" max="16" step="1" value="10" />
+    </div>
+    <div class="tune-row">
+      <label><span>Chase Cam Distance</span><span id="val-cam">15.6</span></label>
+      <input id="rng-cam" type="range" min="10" max="24" step="0.4" value="15.6" />
+    </div>
+    <div class="tune-row" style="margin-bottom:0;">
+      <label><span>Rival AI Pace</span></label>
+      <select id="sel-ai" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;">
+        <option value="ARCADE">ARCADE (Warmup)</option>
+        <option value="ACE" selected>ACE (Fast Virtual-On)</option>
+        <option value="TURBO">TURBO (Relentless)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 3D-PROJECTED ARMORED CORE VI CURVED LOCK-ON RETICLE -->
+  <div id="lock-reticle">
+    <div class="enemy-bars">
+      <div id="enemy-status-text">ACS STAGGER</div>
+      <div class="bar-track"><div id="enemy-stagger-fill"></div></div>
+      <div class="bar-track" style="height:5px;"><div id="enemy-ap-fill"></div></div>
+    </div>
+    <svg class="reticle-box" viewBox="0 0 176 176">
+      <circle cx="88" cy="88" r="64" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 6" />
+      <path d="M 42 42 A 65 65 0 0 0 42 134" fill="none" stroke="rgba(15,23,42,0.55)" stroke-width="6" stroke-linecap="round" />
+      <path id="ret-en-arc" d="M 42 134 A 65 65 0 0 1 42 42" fill="none" stroke="#38e8ff" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="0" />
+      <path d="M 134 42 A 65 65 0 0 1 134 134" fill="none" stroke="rgba(15,23,42,0.55)" stroke-width="6" stroke-linecap="round" />
+      <path id="ret-ap-arc" d="M 134 134 A 65 65 0 0 0 134 42" fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="0" />
+      <line x1="88" y1="68" x2="88" y2="76" stroke="#fde047" stroke-width="2" />
+      <line x1="88" y1="100" x2="88" y2="108" stroke="#fde047" stroke-width="2" />
+      <line x1="68" y1="88" x2="76" y2="88" stroke="#fde047" stroke-width="2" />
+      <line x1="100" y1="88" x2="108" y2="88" stroke="#fde047" stroke-width="2" />
+    </svg>
+  </div>
+
+  <!-- BOTTOM HUD -->
+  <div id="bottom-hud">
+    <div id="player-gauges">
+      <div class="ap-header"><span>AC-02 AP</span><span id="player-ap-text">10,000 / 10,000</span></div>
+      <div class="g-bar"><div id="player-ap-bar"></div></div>
+      <div class="g-label"><span>EN BOOST</span><span id="alt-badge" style="color:#fde047;">ALT 0m</span><span>STAGGER</span></div>
+      <div style="display:flex;gap:6px;">
+        <div class="g-bar" style="flex:1;margin:0;"><div id="player-en-bar"></div></div>
+        <div class="g-bar" style="flex:1;margin:0;"><div id="player-stagger-bar"></div></div>
+      </div>
+      <div id="overdrive-badge">OVERDRIVE 8.0s</div>
+    </div>
+
+    <div id="weapon-bar">
+      <div id="slot-guard" class="w-slot ready">
+        <div class="w-top"><span>SHIELD</span><span id="key-guard" class="w-key">H</span></div>
+        <div class="w-name">PULSE PARRY</div>
+        <div class="w-meter"><div id="slot-guard-fill" class="w-fill"></div></div>
+      </div>
+      <div id="slot-rarm" class="w-slot ready">
+        <div class="w-top"><span>R-ARM</span><span id="key-rarm" class="w-key">J</span></div>
+        <div class="w-name">GATLING</div>
+        <div class="w-meter"><div id="slot-rarm-fill" class="w-fill"></div></div>
+      </div>
+      <div id="slot-larm" class="w-slot ready">
+        <div class="w-top"><span>L-ARM</span><span id="key-larm" class="w-key">K</span></div>
+        <div class="w-name">PILE BUNKER</div>
+        <div class="w-meter"><div id="slot-larm-fill" class="w-fill"></div></div>
+      </div>
+      <div id="slot-lback" class="w-slot ready">
+        <div class="w-top"><span>L-BACK</span><span id="key-lback" class="w-key">I</span></div>
+        <div class="w-name">10-MISSILES</div>
+        <div class="w-meter"><div id="slot-lback-fill" class="w-fill"></div></div>
+      </div>
+      <div id="slot-rback" class="w-slot ready">
+        <div class="w-top"><span>R-BACK</span><span id="key-rback" class="w-key">L</span></div>
+        <div class="w-name">RAIL-CANNON</div>
+        <div class="w-meter"><div id="slot-rback-fill" class="w-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="hud-controls">
+      <div id="hc-title" class="hc-title">2-HAND KEYBOARD</div>
+      <div id="hc-grid" class="hc-grid">
+        <div><span class="hc-k">WASD</span>Strafe</div>
+        <div><span class="hc-k">H</span>Parry / Guard</div>
+        <div><span class="hc-k">SHIFT</span>Dash / Dodge</div>
+        <div><span class="hc-k">J</span>Gatling (Hold)</div>
+        <div><span class="hc-k">SPACE</span>Jump / Climb</div>
+        <div><span class="hc-k">K</span>Pile Bunker</div>
+        <div><span class="hc-k">N</span>Cycle Stage</div>
+        <div><span class="hc-k">I / L</span>Missiles / Rail</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iPAD TOUCH OVERLAY -->
+  <div id="touch-controls" class="hidden">
+    <div id="touch-stick-base"><div id="touch-stick-knob"></div></div>
+    <div class="tbtn-cluster">
+      <div id="tbtn-missiles" class="tbtn">10-MSL</div>
+      <div id="tbtn-rail" class="tbtn">RAIL</div>
+      <div id="tbtn-bunker" class="tbtn">BUNKER</div>
+      <div id="tbtn-guard" class="tbtn">PARRY</div>
+      <div id="tbtn-boost" class="tbtn">BOOST</div>
+      <div id="tbtn-jump" class="tbtn">CLIMB</div>
+      <div id="tbtn-fire" class="tbtn" style="grid-column: span 2; border-radius: 32px; width: 132px;">GATLING</div>
+    </div>
+  </div>
+
+  <!-- START OVERLAY -->
+  <div id="start-overlay" class="modal-backdrop">
+    <div class="modal-card">
+      <h1>MECH HEROES</h1>
+      <p><b>AC-02 COBALT</b> vs. <b>AC-09 CRIMSON</b> · Play with <b>Switch Pro / Joy-Con (Bluetooth)</b>, <b>iPhone/iPad Touch</b>, or <b>Keyboard</b> across 4 destructible stages.</p>
+      <div class="ctrl-grid">
+        <div><b>WASD / L-Stick</b> — Hover Strafe</div>
+        <div><b>H / X</b> — Pulse Parry &amp; Guard</div>
+        <div><b>SHIFT / A·Y</b> — Quick-Boost Dash</div>
+        <div><b>J / ZR</b> — Rotary Gatling (Hold)</div>
+        <div><b>SPACE / B</b> — Jump &amp; Jet Climb</div>
+        <div><b>K / ZL</b> — Guard-Break Pile Bunker</div>
+        <div><b>N / Minus (-)</b> — Cycle Stage</div>
+        <div><b>I·L / L·R</b> — Smoke Missiles / Rail</div>
+      </div>
+      <button id="btn-start" class="cta-btn">LAUNCH SORTIE [ENTER / +]</button>
+    </div>
+  </div>
+
+  <!-- ROUND END OVERLAY -->
+  <div id="round-overlay" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h1 id="round-title">ROUND CLEAR</h1>
+      <p id="round-sub">Ready for next stage</p>
+      <button id="btn-next-round" class="cta-btn">NEXT STAGE [ENTER]</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
