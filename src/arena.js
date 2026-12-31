@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { toonMat, addOutline } from './mechBuilder.js';
 
-export const ARENA_HALF = 88; // Default reference for radar scaling
+export const ARENA_HALF = 165; // 2x expanded default reference
 
 export const STAGES = [
   {
     id: 'highway',
     name: 'SKYWAY OVERPASS',
-    subtitle: 'Narrow 48×200 Elevated Highway · Abyss Drop-Offs & Gantry Arches',
+    subtitle: '2× Mega Highway (92×390) · Wide Abyss Drop-Offs & Gantry Arches',
     topology: 'rect',
-    halfX: 24,
-    halfZ: 100,
-    ceilingY: 46,
+    halfX: 46,
+    halfZ: 195,
+    ceilingY: 64,
     abyssDrop: true,
     gravity: 38,
     sky: 0x4ca6f5,
@@ -30,17 +30,17 @@ export const STAGES = [
     sunInt: 1.75,
     hemiTop: 0xdaf0ff,
     hemiBot: 0x475569,
-    spawnP1: [0, 0, 68],
-    spawnP2: [0, 0, -68],
+    spawnP1: [0, 0, 128],
+    spawnP2: [0, 0, -128],
   },
   {
     id: 'bunker',
     name: 'SUBTERRANEAN BUNKER',
-    subtitle: 'Low-Ceiling (14m) Tight Corridors · Blast Doors & CQC Ambushes',
+    subtitle: '2× Low-Ceiling (18m) Tunnel Complex · Spaced Corridors & Blast Doors',
     topology: 'rect',
-    halfX: 72,
-    halfZ: 72,
-    ceilingY: 14.5, // REAL LOW CEILING — cannot just fly over corridor walls!
+    halfX: 140,
+    halfZ: 140,
+    ceilingY: 18.0, // Enclosed underground complex — cannot fly over corridor bulkheads!
     abyssDrop: false,
     gravity: 42,
     sky: 0x111827,
@@ -59,17 +59,17 @@ export const STAGES = [
     sunInt: 1.35,
     hemiTop: 0x93c5fd,
     hemiBot: 0x1e293b,
-    spawnP1: [0, 0, 52],
-    spawnP2: [0, 0, -52],
+    spawnP1: [0, 0, 102],
+    spawnP2: [0, 0, -102],
   },
   {
     id: 'amphitheater',
     name: 'TERRACED DAM BOWL',
-    subtitle: '3-Tier Stepped Terrain Elevation · Sunken Valley & Fortress Rim',
+    subtitle: '2× 3-Tier Stepped Dam Valley (330×330) · Huge Open Sightlines',
     topology: 'rect',
-    halfX: 84,
-    halfZ: 84,
-    ceilingY: 48,
+    halfX: 165,
+    halfZ: 165,
+    ceilingY: 68,
     abyssDrop: false,
     gravity: 40,
     sky: 0x69b8f5,
@@ -88,20 +88,20 @@ export const STAGES = [
     sunInt: 1.7,
     hemiTop: 0xdaf0ff,
     hemiBot: 0x8f7d65,
-    spawnP1: [0, 14, 68],
-    spawnP2: [0, 14, -68],
+    spawnP1: [0, 16, 132],
+    spawnP2: [0, 16, -132],
   },
   {
     id: 'reactor',
     name: 'VERTICAL REACTOR SHAFT',
-    subtitle: 'Hollow Cylindrical Pit (Low-G) · Spiral Climbing Ledges to 48m',
+    subtitle: '2× Hollow Cylinder (220m Wide, Low-G) · Spiral Climbing Ledges to 64m',
     topology: 'cylinder',
-    radius: 56,
-    halfX: 56,
-    halfZ: 56,
-    ceilingY: 54,
+    radius: 110,
+    halfX: 110,
+    halfZ: 110,
+    ceilingY: 76,
     abyssDrop: false,
-    gravity: 27, // Low-G vertical climbing dogfight!
+    gravity: 27,
     sky: 0x0b1020,
     fog: 0x151e36,
     floorBg: '#1e2638',
@@ -118,8 +118,8 @@ export const STAGES = [
     sunInt: 1.6,
     hemiTop: 0xff922b,
     hemiBot: 0x1e293b,
-    spawnP1: [0, 0, 38],
-    spawnP2: [0, 0, -38],
+    spawnP1: [0, 0, 76],
+    spawnP2: [0, 0, -76],
   },
 ];
 
@@ -132,7 +132,6 @@ function makeFloorTexture(cfg) {
   g.fillRect(0, 0, 512, 512);
 
   if (cfg.id === 'highway') {
-    // Crisp asphalt highway lane dashes!
     g.fillStyle = 'rgba(255,255,255,0.03)';
     g.fillRect(0, 0, 256, 512);
     g.fillStyle = '#facc15';
@@ -163,7 +162,7 @@ function makeFloorTexture(cfg) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(cfg.id === 'highway' ? 2 : 12, cfg.id === 'highway' ? 10 : 12);
+  tex.repeat.set(cfg.id === 'highway' ? 3 : 22, cfg.id === 'highway' ? 16 : 22);
   return tex;
 }
 
@@ -173,7 +172,7 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
   scene.add(arenaGroup);
 
   scene.background = new THREE.Color(cfg.sky);
-  scene.fog = new THREE.Fog(cfg.fog, 120, 320);
+  scene.fog = new THREE.Fog(cfg.fog, 220, 580);
   if (sunLight) { sunLight.color.setHex(cfg.sunColor); sunLight.intensity = cfg.sunInt; }
   if (hemiLight) { hemiLight.color.setHex(cfg.hemiTop); hemiLight.groundColor.setHex(cfg.hemiBot); }
 
@@ -186,9 +185,9 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
   const steelMat = toonMat(0x526071);
   const deckMat = toonMat(0x334155);
 
-  const staticPlatforms = []; // { minX, maxX, minZ, maxZ, topY }
-  const solidBlocks = [];     // Permanent hard cover walls/terraces { x, z, halfX, halfZ, height, standable }
-  const structures = [];      // Collapsible destructible structures
+  const staticPlatforms = [];
+  const solidBlocks = [];
+  const structures = [];
   const jumpPads = [];
   const boostStrips = [];
   const hazardZones = [];
@@ -198,10 +197,10 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
     m.position.set(x, h / 2, z);
     m.castShadow = true;
     m.receiveShadow = true;
-    addOutline(m, 1.015);
+    addOutline(m, 1.012);
     arenaGroup.add(m);
     if (topGlow) {
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.7, d + 0.3), new THREE.MeshBasicMaterial({ color: cfg.padColor }));
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.75, d + 0.35), new THREE.MeshBasicMaterial({ color: cfg.padColor }));
       cap.position.set(x, h - 0.25, z);
       arenaGroup.add(cap);
     }
@@ -209,34 +208,34 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
   }
 
   function addPlatform(x, z, w, d, y, sky = false, hasPillars = false) {
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), sky ? steelMat : deckMat);
-    deck.position.set(x, y - 0.6, z);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, d), sky ? steelMat : deckMat);
+    deck.position.set(x, y - 0.7, z);
     deck.receiveShadow = true;
     deck.castShadow = true;
-    addOutline(deck, 1.012);
+    addOutline(deck, 1.01);
     arenaGroup.add(deck);
 
     const railMat = sky ? new THREE.MeshBasicMaterial({ color: cfg.padColor }) : accentMat;
     if (w >= d) {
-      [-d / 2 + 0.3, d / 2 - 0.3].forEach((rz) => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, 0.28), railMat);
-        rail.position.set(x, y + 0.68, z + rz);
+      [-d / 2 + 0.35, d / 2 - 0.35].forEach((rz) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.32), railMat);
+        rail.position.set(x, y + 0.72, z + rz);
         arenaGroup.add(rail);
       });
     } else {
-      [-w / 2 + 0.3, w / 2 - 0.3].forEach((rx) => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, d), railMat);
-        rail.position.set(x + rx, y + 0.68, z);
+      [-w / 2 + 0.35, w / 2 - 0.35].forEach((rx) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.5, d), railMat);
+        rail.position.set(x + rx, y + 0.72, z);
         arenaGroup.add(rail);
       });
     }
 
     if (hasPillars) {
-      const offX = w > 20 ? w * 0.42 : 0;
-      const offZ = d > 20 ? d * 0.42 : 0;
+      const offX = w > 28 ? w * 0.42 : 0;
+      const offZ = d > 28 ? d * 0.42 : 0;
       const pts = offX ? [[-offX, 0], [offX, 0]] : (offZ ? [[0, -offZ], [0, offZ]] : [[0, 0]]);
       pts.forEach(([px, pz]) => {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(2.2, y, 2.2), steelMat);
+        const col = new THREE.Mesh(new THREE.BoxGeometry(2.8, y, 2.8), steelMat);
         col.position.set(x + px, y / 2, z + pz);
         arenaGroup.add(col);
       });
@@ -246,27 +245,27 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
 
   const padGlowMat = new THREE.MeshBasicMaterial({ color: cfg.padColor });
   const padBaseMat = toonMat(0x283544);
-  function addJumpPad(x, y, z, power = 37) {
+  function addJumpPad(x, y, z, power = 40) {
     const g = new THREE.Group();
-    g.position.set(x, y + 0.14, z);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.28, 6.0), padBaseMat);
+    g.position.set(x, y + 0.16, z);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.32, 7.6), padBaseMat);
     addOutline(frame, 1.03);
     g.add(frame);
-    const glow = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.32, 4.6), padGlowMat);
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.36, 6.0), padGlowMat);
     g.add(glow);
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.8, 3.5, 4),
+      new THREE.RingGeometry(3.6, 4.4, 4),
       new THREE.MeshBasicMaterial({ color: cfg.padColor, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.rotation.z = Math.PI / 4;
-    ring.position.y = 0.28;
+    ring.position.y = 0.32;
     g.add(ring);
     arenaGroup.add(g);
-    jumpPads.push({ x, y, z, power, radius: 3.9, ring, glow });
+    jumpPads.push({ x, y, z, power, radius: 4.8, ring, glow });
   }
 
-  function addBoostStrip(x, y, z, w, d, dirX, dirZ, power = 80) {
+  function addBoostStrip(x, y, z, w, d, dirX, dirZ, power = 92) {
     const strip = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
       new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.52, side: THREE.DoubleSide })
@@ -275,11 +274,11 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
     strip.position.set(x, y + 0.1, z);
     arenaGroup.add(strip);
     const chevMat = new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide });
-    for (let i = -1; i <= 1; i++) {
-      const ch = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.0, 3), chevMat);
+    for (let i = -2; i <= 2; i++) {
+      const ch = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.8, 3), chevMat);
       ch.rotation.x = Math.PI / 2;
       ch.rotation.z = -Math.atan2(dirX, dirZ);
-      ch.position.set(x + dirX * i * 6.5, y + 0.18, z + dirZ * i * 6.5);
+      ch.position.set(x + dirX * i * 8.5, y + 0.2, z + dirZ * i * 8.5);
       arenaGroup.add(ch);
     }
     boostStrips.push({ x, y, z, halfX: w / 2, halfZ: d / 2, dirX, dirZ, power });
@@ -296,44 +295,42 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
     arenaGroup.add(rubble);
 
     if (kind === 'arch') {
-      // Highway overhead gantry arch!
-      const lPillar = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, d), structMat);
-      lPillar.position.set(-w / 2 + 1.6, h / 2, 0);
-      addOutline(lPillar, 1.03);
-      const rPillar = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, d), structMat);
-      rPillar.position.set(w / 2 - 1.6, h / 2, 0);
-      addOutline(rPillar, 1.03);
-      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(w, 2.8, d + 0.6), accentMat);
-      topBeam.position.set(0, h - 1.4, 0);
-      addOutline(topBeam, 1.02);
+      const lPillar = new THREE.Mesh(new THREE.BoxGeometry(4.2, h, d), structMat);
+      lPillar.position.set(-w / 2 + 2.1, h / 2, 0);
+      addOutline(lPillar, 1.025);
+      const rPillar = new THREE.Mesh(new THREE.BoxGeometry(4.2, h, d), structMat);
+      rPillar.position.set(w / 2 - 2.1, h / 2, 0);
+      addOutline(rPillar, 1.025);
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(w, 3.4, d + 0.8), accentMat);
+      topBeam.position.set(0, h - 1.7, 0);
+      addOutline(topBeam, 1.018);
       pivot.add(lPillar, rPillar, topBeam);
     } else if (kind === 'tower') {
-      const core = new THREE.Mesh(new THREE.BoxGeometry(w, h - 1.0, d), structMat);
-      core.position.y = (h - 1.0) / 2;
+      const core = new THREE.Mesh(new THREE.BoxGeometry(w, h - 1.2, d), structMat);
+      core.position.y = (h - 1.2) / 2;
       core.castShadow = true; core.receiveShadow = true;
-      addOutline(core, 1.028);
+      addOutline(core, 1.024);
       pivot.add(core);
-      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.2, d + 0.4), accentMat);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.4, d + 0.5), accentMat);
       band.position.y = h * 0.55;
       pivot.add(band);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, 1.1, d + 1.4), deckMat);
-      roof.position.y = h - 0.55;
-      addOutline(roof, 1.02);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1.8, 1.2, d + 1.8), deckMat);
+      roof.position.y = h - 0.6;
+      addOutline(roof, 1.018);
       pivot.add(roof);
     } else if (kind === 'blastdoor') {
       const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), structMat);
       body.position.y = h / 2;
-      addOutline(body, 1.025);
+      addOutline(body, 1.02);
       pivot.add(body);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 1.6, d + 0.25), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 2.0, d + 0.3), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
       stripe.position.y = h * 0.5;
       pivot.add(stripe);
     } else if (kind === 'truck') {
-      // Stylized cel-shaded armored highway hauler cover!
       const trailer = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.78, d), structMat);
       trailer.position.y = h * 0.52;
-      addOutline(trailer, 1.03);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 1.0, d + 0.2), accentMat);
+      addOutline(trailer, 1.025);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 1.2, d + 0.25), accentMat);
       stripe.position.y = h * 0.52;
       const wheels = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, h * 0.28, d * 0.85), trimMat);
       wheels.position.y = h * 0.14;
@@ -342,24 +339,24 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
       const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), structMat);
       body.position.y = h / 2;
       body.castShadow = true; body.receiveShadow = true;
-      addOutline(body, 1.03);
+      addOutline(body, 1.025);
       pivot.add(body);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 1.0, d + 0.25), accentMat);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 1.2, d + 0.3), accentMat);
       stripe.position.y = h * 0.65;
       pivot.add(stripe);
     }
 
     for (let i = 0; i < 6; i++) {
-      const chunk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + (i % 3) * 0.4, 0), i % 2 === 0 ? rubbleMat : structMat);
-      chunk.position.set((Math.random() - 0.5) * (w + 1.5), 0.45 + (i % 2) * 0.3, (Math.random() - 0.5) * (d + 1.5));
-      chunk.scale.set(1.25, 0.55, 1.15);
+      const chunk = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + (i % 3) * 0.5, 0), i % 2 === 0 ? rubbleMat : structMat);
+      chunk.position.set((Math.random() - 0.5) * (w + 2.5), 0.55 + (i % 2) * 0.4, (Math.random() - 0.5) * (d + 2.5));
+      chunk.scale.set(1.3, 0.55, 1.2);
       rubble.add(chunk);
     }
 
     structures.push({
       kind, x, baseY, z,
-      halfX: w / 2 + 0.2,
-      halfZ: d / 2 + 0.2,
+      halfX: w / 2 + 0.25,
+      halfZ: d / 2 + 0.25,
       height: h,
       topY: baseY + h,
       standable,
@@ -376,236 +373,218 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
   }
 
   // =========================================================================
-  // 4 RADICALLY DIFFERENT TOPOLOGIES!
+  // 4 RADICALLY DIFFERENT, 2x LARGER & SPACIOUS TOPOLOGIES!
   // =========================================================================
 
   if (cfg.id === 'highway') {
-    // --- STAGE 1: NARROW 48x200 SKYWAY OVERPASS SUSPENDED OVER THE CLOUDS! ---
-    // Dramatic cloud bank BELOW the highway!
+    // --- STAGE 1: 2x MEGA SKYWAY OVERPASS (92 wide x 390 long!) ---
     const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf8fbff });
-    for (let i = 0; i < 28; i++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(14 + (i % 3) * 8, 8, 6), cloudMat);
-      puff.position.set((Math.random() - 0.5) * 260, -24 - (i % 3) * 8, (Math.random() - 0.5) * 280);
-      puff.scale.set(2.2, 0.55, 1.8);
+    for (let i = 0; i < 36; i++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(22 + (i % 3) * 12, 8, 6), cloudMat);
+      puff.position.set((Math.random() - 0.5) * 480, -32 - (i % 3) * 12, (Math.random() - 0.5) * 520);
+      puff.scale.set(2.4, 0.55, 1.9);
       arenaGroup.add(puff);
     }
-    // Distant skyscrapers rising out of the clouds beside the overpass!
-    for (let z = -110; z <= 110; z += 44) {
-      [-72, 72].forEach((sx) => {
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(22, 85, 22), toonMat(0x64748b));
-        tower.position.set(sx, -18, z);
+    for (let z = -220; z <= 220; z += 76) {
+      [-128, 128].forEach((sx) => {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(36, 135, 36), toonMat(0x64748b));
+        tower.position.set(sx, -24, z);
         arenaGroup.add(tower);
       });
     }
 
-    // Long, narrow elevated highway deck (48 wide x 200 long — NO side walls, real abyss drop-offs!)
     const floorTex = makeFloorTexture(cfg);
-    const roadDeck = new THREE.Mesh(new THREE.BoxGeometry(48, 3.2, 200), new THREE.MeshToonMaterial({ map: floorTex }));
-    roadDeck.position.set(0, -1.6, 0);
+    const roadDeck = new THREE.Mesh(new THREE.BoxGeometry(92, 4.0, 390), new THREE.MeshToonMaterial({ map: floorTex }));
+    roadDeck.position.set(0, -2.0, 0);
     roadDeck.receiveShadow = true;
-    addOutline(roadDeck, 1.008);
+    addOutline(roadDeck, 1.006);
     arenaGroup.add(roadDeck);
 
-    // End barriers only (N & S ends), side abyss thermal recovery nets!
-    [-101, 101].forEach((ez) => {
-      const endW = new THREE.Mesh(new THREE.BoxGeometry(50, 10, 3), wallMat);
-      endW.position.set(0, 5, ez);
+    [-196, 196].forEach((ez) => {
+      const endW = new THREE.Mesh(new THREE.BoxGeometry(94, 14, 4), wallMat);
+      endW.position.set(0, 7, ez);
       arenaGroup.add(endW);
     });
-    // Low destructible side guardrails (visual warning of the drop-off!)
-    [-23.5, 23.5].forEach((rx) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 198), trimMat);
-      rail.position.set(rx, 0.7, 0);
+    [-45.4, 45.4].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.8, 388), trimMat);
+      rail.position.set(rx, 0.9, 0);
       arenaGroup.add(rail);
     });
 
-    // Overhead Destructible Highway Gantry Arches + Armored Hauler Trucks + Split Overpass Deck!
-    [-50, 0, 50].forEach((az) => addStructure('arch', 0, 0, az, 42, 14, 3.6, 200, false));
-    [[-12, -26], [12, -26], [-12, 26], [12, 26], [-14, -74], [14, 74]].forEach(([tx, tz]) =>
-      addStructure('truck', tx, 0, tz, 6.2, 6.0, 14, 145, true)
+    // Spaced-out Giant Highway Gantry Arches, Armored Hauler Convoys & Twin Flyover Decks!
+    [-110, -45, 45, 110].forEach((az) => addStructure('arch', 0, 0, az, 80, 18, 4.5, 220, false));
+    [[-24, -75], [24, -75], [-24, 75], [24, 75], [-26, -15], [26, 15], [-20, -145], [20, 145]].forEach(([tx, tz]) =>
+      addStructure('truck', tx, 0, tz, 8.0, 7.2, 18, 160, true)
     );
-    [[-14, 0], [14, 0], [0, -34], [0, 34]].forEach(([wx, wz]) =>
-      addStructure('wall', wx, 0, wz, 9.5, 5.2, 2.8, 130, true)
+    [[-22, -45], [22, 45], [0, -88], [0, 88]].forEach(([wx, wz]) =>
+      addStructure('wall', wx, 0, wz, 14, 6.2, 3.4, 140, true)
     );
-    // Upper expressway flyover ramp deck in center!
-    addPlatform(0, 0, 16, 46, 13.5, true, true);
+    // Spaced twin upper expressway flyover decks!
+    addPlatform(0, -56, 26, 62, 16.0, true, true);
+    addPlatform(0, 56, 26, 62, 16.0, true, true);
 
-    // High-speed highway boost strips along both shoulders!
-    addBoostStrip(-18, 0, -45, 7, 26, 0, 1, 86);
-    addBoostStrip(18, 0, 45, 7, 26, 0, -1, 86);
-    addJumpPad(0, 0, -24, 36);
-    addJumpPad(0, 0, 24, 36);
+    // Long shoulder speed-slingshot strips!
+    addBoostStrip(-35, 0, -90, 10, 48, 0, 1, 96);
+    addBoostStrip(35, 0, 90, 10, 48, 0, -1, 96);
+    addJumpPad(0, 0, 0, 42);
+    addJumpPad(0, 0, -98, 40);
+    addJumpPad(0, 0, 98, 40);
   }
 
   else if (cfg.id === 'bunker') {
-    // --- STAGE 2: LOW-CEILING SUBTERRANEAN BUNKER CORRIDOR MAZE (y <= 14.5m!) ---
+    // --- STAGE 2: 2x SUBTERRANEAN BUNKER COMPLEX (280x280, Low 18m Ceiling!) ---
     const floorTex = makeFloorTexture(cfg);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(144, 144), new THREE.MeshToonMaterial({ map: floorTex }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), new THREE.MeshToonMaterial({ map: floorTex }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; arenaGroup.add(floor);
 
-    // REAL SOLID OVERHEAD CONCRETE BUNKER CEILING WITH NEON LIGHT STRIPS!
-    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(148, 148), toonMat(0x1e293b));
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(286, 286), toonMat(0x1e293b));
     ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.y = 16.5;
+    ceiling.position.y = 20.5;
     arenaGroup.add(ceiling);
-    for (let lx = -48; lx <= 48; lx += 32) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 132), new THREE.MeshBasicMaterial({ color: 0x38e8ff }));
-      strip.position.set(lx, 16.2, 0);
+    for (let lx = -96; lx <= 96; lx += 48) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.5, 264), new THREE.MeshBasicMaterial({ color: 0x38e8ff }));
+      strip.position.set(lx, 20.1, 0);
       arenaGroup.add(strip);
     }
 
-    // Perimeter bunker walls
     [
-      [0, 8.5, -73.5, 148, 17, 3], [0, 8.5, 73.5, 148, 17, 3],
-      [-73.5, 8.5, 0, 3, 17, 148], [73.5, 8.5, 0, 3, 17, 148],
+      [0, 10.5, -142, 288, 21, 4], [0, 10.5, 142, 288, 21, 4],
+      [-142, 10.5, 0, 4, 21, 288], [142, 10.5, 0, 4, 21, 288],
     ].forEach(([x, y, z, w, h, d]) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
       m.position.set(x, y, z); arenaGroup.add(m);
     });
 
-    // FULL-HEIGHT (16m) PERMANENT CORRIDOR BULKHEADS — real 90-degree intersecting tunnels!
-    // Cannot fly over these — you MUST navigate corridors or blast through yellow Blast Doors!
-    // Inner 4 room dividers creating a "+" main cross-hallway + 4 side rooms + perimeter loop!
-    addBulkhead(-30, -30, 26, 16.5, 18, false);
-    addBulkhead(30, -30, 26, 16.5, 18, false);
-    addBulkhead(-30, 30, 26, 16.5, 18, false);
-    addBulkhead(30, 30, 26, 16.5, 18, false);
-    // Flanking corridor dividers
-    addBulkhead(-56, 0, 20, 16.5, 12, false);
-    addBulkhead(56, 0, 20, 16.5, 12, false);
+    // Huge spaced concrete room blocks creating wide grand corridors & side chambers!
+    addBulkhead(-58, -58, 48, 20.5, 34, false);
+    addBulkhead(58, -58, 48, 20.5, 34, false);
+    addBulkhead(-58, 58, 48, 20.5, 34, false);
+    addBulkhead(58, 58, 48, 20.5, 34, false);
+    addBulkhead(-110, 0, 36, 20.5, 22, false);
+    addBulkhead(110, 0, 36, 20.5, 22, false);
 
-    // 8 DESTRUCTIBLE YELLOW BLAST DOORS blocking shortcuts & flank corridors!
-    addStructure('blastdoor', 0, 0, -30, 18, 14, 3.2, 140, false);
-    addStructure('blastdoor', 0, 0, 30, 18, 14, 3.2, 140, false);
-    addStructure('blastdoor', -30, 0, 0, 3.2, 14, 18, 140, false);
-    addStructure('blastdoor', 30, 0, 0, 3.2, 14, 18, 140, false);
-    addStructure('blastdoor', -56, 0, -30, 16, 14, 3.2, 130, false);
-    addStructure('blastdoor', 56, 0, 30, 16, 14, 3.2, 130, false);
-    // Center room low cover barricades & collapsible columns
-    [[-10, -10], [10, -10], [-10, 10], [10, 10]].forEach(([x, z]) =>
-      addStructure('wall', x, 0, z, 7.5, 5.2, 2.8, 115, true)
+    // Massive Yellow Blast Doors sealing flank shortcuts
+    addStructure('blastdoor', 0, 0, -58, 32, 17, 4.0, 160, false);
+    addStructure('blastdoor', 0, 0, 58, 32, 17, 4.0, 160, false);
+    addStructure('blastdoor', -58, 0, 0, 4.0, 17, 32, 160, false);
+    addStructure('blastdoor', 58, 0, 0, 4.0, 17, 32, 160, false);
+    addStructure('blastdoor', -110, 0, -58, 28, 17, 4.0, 145, false);
+    addStructure('blastdoor', 110, 0, 58, 28, 17, 4.0, 145, false);
+
+    // Spacious center chamber cover & outer hall support columns
+    [[-20, -20], [20, -20], [-20, 20], [20, 20]].forEach(([x, z]) =>
+      addStructure('wall', x, 0, z, 11, 6.2, 3.4, 130, true)
     );
-    [[-46, -48], [46, -48], [-46, 48], [46, 48]].forEach(([x, z]) =>
-      addStructure('column', x, 0, z, 4.5, 15, 4.5, 140, false)
+    [[-92, -96], [92, -96], [-92, 96], [92, 96]].forEach(([x, z]) =>
+      addStructure('column', x, 0, z, 6.2, 19, 6.2, 160, false)
     );
 
-    // Speed strips down the tight main corridor!
-    addBoostStrip(0, 0, -12, 8, 18, 0, -1, 78);
-    addBoostStrip(0, 0, 12, 8, 18, 0, 1, 78);
+    // Long underground highway boost strips down the cross-tunnels!
+    addBoostStrip(0, 0, -28, 10, 36, 0, -1, 92);
+    addBoostStrip(0, 0, 28, 10, 36, 0, 1, 92);
+    addBoostStrip(-28, 0, 0, 36, 10, -1, 0, 92);
+    addBoostStrip(28, 0, 0, 36, 10, 1, 0, 92);
   }
 
   else if (cfg.id === 'amphitheater') {
-    // --- STAGE 3: 3-TIER STEPPED TERRACED DAM AMPHITHEATER! ---
-    // Genuine elevation bowls: Sunken Center Valley (y=0) -> Mid Terrace Ring (y=7) -> High Fortress Rim (y=14)!
+    // --- STAGE 3: 2x TERRACED DAM AMPHITHEATER (330x330!) ---
     const floorTex = makeFloorTexture(cfg);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(168, 168), new THREE.MeshToonMaterial({ map: floorTex }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(330, 330), new THREE.MeshToonMaterial({ map: floorTex }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; arenaGroup.add(floor);
 
-    // Mega-dam skyline
-    const damBack = new THREE.Mesh(new THREE.BoxGeometry(220, 56, 14), toonMat(0xd1d8e0));
-    damBack.position.set(0, 28, -102);
+    const damBack = new THREE.Mesh(new THREE.BoxGeometry(420, 92, 18), toonMat(0xd1d8e0));
+    damBack.position.set(0, 46, -190);
     arenaGroup.add(damBack);
 
-    // Perimeter outer wall
     [
-      [0, 14, -86, 174, 28, 4], [0, 14, 86, 174, 28, 4],
-      [-86, 14, 0, 4, 28, 174], [86, 14, 0, 4, 28, 174],
+      [0, 18, -168, 340, 36, 6], [0, 18, 168, 340, 36, 6],
+      [-168, 18, 0, 6, 36, 340], [168, 18, 0, 6, 36, 340],
     ].forEach(([x, y, z, w, h, d]) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
       m.position.set(x, y, z); arenaGroup.add(m);
     });
 
-    // TIER 1 MID TERRACE STEP (y = 7m) forming a giant sunken amphitheater around the 64x64 center valley!
+    // Huge 124x124 sunken center valley -> Wide Mid-Terrace (y=8) -> High Fortress Rim (y=16)!
     const midMat = toonMat(0xc4b8a4);
     const highMat = toonMat(0xb0a593);
-    addBulkhead(0, -58, 168, 7, 52, true, midMat);
-    addBulkhead(0, 58, 168, 7, 52, true, midMat);
-    addBulkhead(-58, 0, 52, 7, 64, true, midMat);
-    addBulkhead(58, 0, 52, 7, 64, true, midMat);
+    addBulkhead(0, -114, 330, 8, 102, true, midMat);
+    addBulkhead(0, 114, 330, 8, 102, true, midMat);
+    addBulkhead(-114, 0, 102, 8, 126, true, midMat);
+    addBulkhead(114, 0, 102, 8, 126, true, midMat);
 
-    // TIER 2 HIGH FORTRESS RIM (y = 14m) overlooking the entire valley!
-    addBulkhead(0, -72, 168, 14, 24, true, highMat);
-    addBulkhead(0, 72, 168, 14, 24, true, highMat);
-    addBulkhead(-72, 0, 24, 14, 120, true, highMat);
-    addBulkhead(72, 0, 24, 14, 120, true, highMat);
+    addBulkhead(0, -142, 330, 16, 46, true, highMat);
+    addBulkhead(0, 142, 330, 16, 46, true, highMat);
+    addBulkhead(-142, 0, 46, 16, 238, true, highMat);
+    addBulkhead(142, 0, 46, 16, 238, true, highMat);
 
-    // Collapsible Watchtowers perched RIGHT ON TOP of the Mid Terrace (y=7) & Valley Floor (y=0)!
-    [[-46, 7, -46], [46, 7, -46], [-46, 7, 46], [46, 7, 46]].forEach(([x, by, z]) =>
-      addStructure('tower', x, by, z, 7.2, 13, 7.2, 200, true)
+    // Spaced collapsible Watchtowers & Blast Walls overlooking the huge valley!
+    [[-90, 8, -90], [90, 8, -90], [-90, 8, 90], [90, 8, 90]].forEach(([x, by, z]) =>
+      addStructure('tower', x, by, z, 10, 17, 10, 220, true)
     );
-    [[-16, 0, -14], [16, 0, -14], [-16, 0, 14], [16, 0, 14]].forEach(([x, by, z]) =>
-      addStructure('tower', x, by, z, 6.2, 11, 6.2, 180, true)
+    [[-32, 0, -28], [32, 0, -28], [-32, 0, 28], [32, 0, 28]].forEach(([x, by, z]) =>
+      addStructure('tower', x, by, z, 8.5, 14, 8.5, 190, true)
     );
-    [[0, 7, -42], [0, 7, 42], [-42, 7, 0], [42, 7, 0]].forEach(([x, by, z]) =>
-      addStructure('wall', x, by, z, 14, 5.2, 3.0, 140, true)
+    [[0, 8, -82], [0, 8, 82], [-82, 8, 0], [82, 8, 0]].forEach(([x, by, z]) =>
+      addStructure('wall', x, by, z, 22, 6.4, 3.6, 150, true)
     );
 
-    // Jump pads in the sunken valley launching straight onto the High Rim!
-    addJumpPad(-22, 0, 0, 40); addJumpPad(22, 0, 0, 40);
-    addJumpPad(0, 0, -22, 40); addJumpPad(0, 0, 22, 40);
-    addJumpPad(-46, 7, 0, 34); addJumpPad(46, 7, 0, 34);
+    addJumpPad(-42, 0, 0, 45); addJumpPad(42, 0, 0, 45);
+    addJumpPad(0, 0, -42, 45); addJumpPad(0, 0, 42, 45);
+    addJumpPad(-90, 8, 0, 38); addJumpPad(90, 8, 0, 38);
   }
 
   else {
-    // --- STAGE 4: HOLLOW CIRCULAR VERTICAL REACTOR SHAFT (Low-G Spiral Climb to 48m!) ---
+    // --- STAGE 4: 2x VERTICAL REACTOR SHAFT (220m Diameter Low-G Cylinder!) ---
     const R = cfg.radius;
     const floorTex = makeFloorTexture(cfg);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 36), new THREE.MeshToonMaterial({ map: floorTex }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 44), new THREE.MeshToonMaterial({ map: floorTex }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; arenaGroup.add(floor);
 
-    // Giant Curved Cylindrical Reactor Shaft Wall (Open Sky Roof at y=64m!)
     const shaftWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(R, R, 64, 32, 1, true),
+      new THREE.CylinderGeometry(R, R, 88, 40, 1, true),
       new THREE.MeshToonMaterial({ color: cfg.wallCol, side: THREE.BackSide })
     );
-    shaftWall.position.y = 32;
+    shaftWall.position.y = 44;
     arenaGroup.add(shaftWall);
 
-    // Glowing orange reactor rings lining the inside of the cylinder!
-    [12, 24, 36, 48].forEach((ry) => {
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(R - 0.8, 0.7, 8, 40),
-        new THREE.MeshBasicMaterial({ color: 0xff6b1a })
-      );
+    [16, 32, 48, 64].forEach((ry) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R - 1.2, 1.0, 8, 48), new THREE.MeshBasicMaterial({ color: 0xff6b1a }));
       ring.rotation.x = Math.PI / 2;
       ring.position.y = ry;
       arenaGroup.add(ring);
     });
 
-    // Central Glowing Energy Reactor Core Column (Permanent vertical pillar you orbit & climb around!)
     const corePillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.5, 5.5, 62, 16),
+      new THREE.CylinderGeometry(10.5, 10.5, 86, 18),
       new THREE.MeshBasicMaterial({ color: 0xff6b1a, transparent: true, opacity: 0.78 })
     );
-    corePillar.position.y = 31;
+    corePillar.position.y = 43;
     arenaGroup.add(corePillar);
     const coreCage = new THREE.Mesh(
-      new THREE.CylinderGeometry(6.8, 6.8, 62, 8, 6, true),
+      new THREE.CylinderGeometry(12.5, 12.5, 86, 8, 8, true),
       new THREE.MeshBasicMaterial({ color: 0x38e8ff, wireframe: true })
     );
-    coreCage.position.y = 31;
+    coreCage.position.y = 43;
     arenaGroup.add(coreCage);
-    solidBlocks.push({ x: 0, z: 0, halfX: 6.2, halfZ: 6.2, height: 62, standable: false });
+    solidBlocks.push({ x: 0, z: 0, halfX: 11.5, halfZ: 11.5, height: 86, standable: false });
 
-    // SPIRAL CLIMBING LEDGES ascending 4 vertical stories around the shaft wall (y = 8, 16, 24, 32, 40)!
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2;
-      const ly = 7 + (i % 5) * 7.5;
-      const dist = R - 13;
+    // 12 Spacious Spiral Climbing Ledges ascending 60m around the giant shaft wall!
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const ly = 9 + (i % 6) * 9.5;
+      const dist = R - 22;
       const lx = Math.cos(ang) * dist;
       const lz = Math.sin(ang) * dist;
-      addPlatform(lx, lz, 18, 18, ly, i % 2 === 1, false);
-      // Put a collapsible coolant tower on alternating spiral ledges!
+      addPlatform(lx, lz, 28, 28, ly, i % 2 === 1, false);
       if (i % 2 === 0) {
-        addStructure('tower', lx, ly, lz, 5.8, 9.5, 5.8, 150, true);
+        addStructure('tower', lx, ly, lz, 7.6, 11.5, 7.6, 165, true);
       }
     }
 
-    // Ground-floor ring of collapsible coolant towers & jump pads rocketing up the shaft!
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      addStructure('tower', Math.cos(a) * 24, 0, Math.sin(a) * 24, 5.6, 11, 5.6, 160, true);
-      addJumpPad(Math.cos(a + 0.52) * 34, 0, Math.sin(a + 0.52) * 34, 35);
+      addStructure('tower', Math.cos(a) * 48, 0, Math.sin(a) * 48, 8.0, 14, 8.0, 180, true);
+      addJumpPad(Math.cos(a + 0.52) * 68, 0, Math.sin(a + 0.52) * 68, 42);
     }
   }
 
@@ -614,8 +593,8 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
       if (s.shakeTimer > 0) {
         s.shakeTimer = Math.max(0, s.shakeTimer - dt);
         if (s.state === 'alive') {
-          s.pivot.position.x = s.x + (Math.random() - 0.5) * 0.4;
-          s.pivot.position.z = s.z + (Math.random() - 0.5) * 0.4;
+          s.pivot.position.x = s.x + (Math.random() - 0.5) * 0.45;
+          s.pivot.position.z = s.z + (Math.random() - 0.5) * 0.45;
           if (s.shakeTimer === 0) { s.pivot.position.x = s.x; s.pivot.position.z = s.z; }
         }
       }
@@ -630,10 +609,10 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
 
         if (Math.random() < 0.45) {
           vfx.spawnSmoke(
-            new THREE.Vector3(s.x + (Math.random() - 0.5) * 6, s.baseY + 1.5 + Math.random() * 5, s.z + (Math.random() - 0.5) * 6),
-            1.45,
+            new THREE.Vector3(s.x + (Math.random() - 0.5) * 7, s.baseY + 1.5 + Math.random() * 6, s.z + (Math.random() - 0.5) * 7),
+            1.6,
             0xd6c7ae,
-            0.75
+            0.78
           );
         }
 
@@ -641,8 +620,8 @@ export function buildStageArena(scene, stageIndex, sunLight, hemiLight) {
           s.state = 'collapsed';
           s.pivot.visible = false;
           s.rubble.visible = true;
-          vfx.spawnExplosion(new THREE.Vector3(s.x, s.baseY + 2.4, s.z), 2.2, 0xff8b1f);
-          vfx.spawnDebris(new THREE.Vector3(s.x, s.baseY + 1.6, s.z), 20);
+          vfx.spawnExplosion(new THREE.Vector3(s.x, s.baseY + 2.8, s.z), 2.5, 0xff8b1f);
+          vfx.spawnDebris(new THREE.Vector3(s.x, s.baseY + 1.8, s.z), 22);
           if (onCollapseExplosion) onCollapseExplosion(s);
         }
       }

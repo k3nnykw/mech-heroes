@@ -101,18 +101,18 @@ renderer.toneMappingExposure = 1.08;
 canvasContainer.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 420);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 760);
 
 const hemiLight = new THREE.HemisphereLight(0xdaf0ff, 0x8f7d65, 1.05);
 scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight(0xfff6e5, 1.65);
-sunLight.position.set(58, 92, 46);
+sunLight.position.set(85, 145, 72);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
-sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 250;
-const d = 104;
+sunLight.shadow.camera.near = 15;
+sunLight.shadow.camera.far = 420;
+const d = 185;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
@@ -796,7 +796,7 @@ function fireGatlingRound(shooter, target) {
     dmg: shooter.isPlayer ? 95 : 68,
     stagger: shooter.isPlayer ? 3.5 : 2.5,
     age: 0,
-    life: 1.55,
+    life: 2.55,
   });
 
   shooter.model.gatlingFlash.visible = true;
@@ -843,7 +843,7 @@ function spawnHomingMissile(shooter, target, idx, total) {
     pos: mesh.position,
     vel: initVel,
     age: 0,
-    life: 4.3,
+    life: 6.2,
     smokeTimer: 0,
     dmg: shooter.isPlayer ? 215 : 145,
     stagger: shooter.isPlayer ? 8.8 : 6.0,
@@ -863,7 +863,7 @@ function fireRailCannon(shooter, target, lockedAimPoint = null) {
   const start = getWorldPos(shooter.model.railMuzzle);
   const targetPos = lockedAimPoint ? lockedAimPoint.clone() : target.pos.clone().add(new THREE.Vector3(0, 1.75, 0));
   const dir = targetPos.clone().sub(start).normalize();
-  let maxLen = 175;
+  let maxLen = 340;
 
   // Permanent corridor bulkheads BLOCK the Rail-Cannon (giving narrow corridors real hard-cover value!)
   for (const bl of arena.solidBlocks) {
@@ -1210,7 +1210,7 @@ function updateFighterPhysics(f, other, dt, moveWorld, wantJump, holdJump, holdG
 
   // Stage 4 Horizontal Slingshot Boost Strips!
   for (const st of arena.boostStrips) {
-    if (f.pos.y < 1.6 && Math.abs(f.pos.x - st.x) < st.halfX && Math.abs(f.pos.z - st.z) < st.halfZ) {
+    if (Math.abs(f.pos.y - (st.y || 0)) < 1.8 && Math.abs(f.pos.x - st.x) < st.halfX && Math.abs(f.pos.z - st.z) < st.halfZ) {
       f.vel.x = st.dirX * st.power;
       f.vel.z = st.dirZ * st.power;
       if (f.boostTimer <= 0) {
@@ -1365,10 +1365,10 @@ function updateRivalAI(dt) {
   const fwd = new THREE.Vector3(toPlayer.x, 0, toPlayer.z).normalize();
   const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
 
-  if (powerCore.active && ai.pos.distanceTo(powerCore.pos) < 38) {
+  if (powerCore.active && ai.pos.distanceTo(powerCore.pos) < 62) {
     moveWorld = powerCore.pos.clone().sub(ai.pos).setY(0).normalize();
   } else {
-    const desiredFwd = player.staggeredTimer > 0 ? 1.0 : (dist > 48 ? 0.72 : (dist < 18 ? -0.55 : 0.12));
+    const desiredFwd = player.staggeredTimer > 0 ? 1.0 : (dist > 78 ? 0.8 : (dist < 22 ? -0.55 : 0.14));
     moveWorld = new THREE.Vector3()
       .addScaledVector(fwd, desiredFwd)
       .addScaledVector(right, ai.aiStrafeDir * 0.95)
@@ -1411,7 +1411,7 @@ function updateRivalAI(dt) {
   }
 
   ai.gatlingFireTimer -= dt;
-  if (ai.gatlingFireTimer <= 0 && ai.gatlingReload <= 0 && ai.railChargeTimer <= 0 && dist < 88) {
+  if (ai.gatlingFireTimer <= 0 && ai.gatlingReload <= 0 && ai.railChargeTimer <= 0 && dist < 165) {
     ai.gatlingFireTimer = 0.125 / preset.fireRate;
     ai.gatlingAmmo--;
     ai.model.gatlingBarrels.rotation.z += 0.9;
@@ -1427,14 +1427,14 @@ function updatePowerCore(dt, now) {
   if (!powerCore.active) {
     powerCore.respawnTimer -= dt;
     if (powerCore.respawnTimer <= 0) {
-      // Topology-aware contested Overdrive Core spawn locations!
+      // Topology-aware contested Overdrive Core spawn locations (2x scale)!
       const spots = arena.cfg.id === 'highway'
-        ? [new THREE.Vector3(0, 3.2, 0), new THREE.Vector3(0, 16.5, 0), new THREE.Vector3(0, 3.2, -38), new THREE.Vector3(0, 3.2, 38)]
+        ? [new THREE.Vector3(0, 3.2, 0), new THREE.Vector3(0, 19.2, -56), new THREE.Vector3(0, 19.2, 56), new THREE.Vector3(0, 3.2, -98)]
         : arena.cfg.id === 'bunker'
-          ? [new THREE.Vector3(0, 3.2, 0), new THREE.Vector3(-42, 3.2, 0), new THREE.Vector3(42, 3.2, 0)]
+          ? [new THREE.Vector3(0, 3.2, 0), new THREE.Vector3(-82, 3.2, 0), new THREE.Vector3(82, 3.2, 0)]
           : arena.cfg.id === 'reactor'
-            ? [new THREE.Vector3(24, 18, 0), new THREE.Vector3(-24, 18, 0), new THREE.Vector3(0, 28, 24), new THREE.Vector3(0, 3.2, -26)]
-            : [new THREE.Vector3(0, 3.2, 0), new THREE.Vector3(-46, 10.2, 0), new THREE.Vector3(46, 10.2, 0)];
+            ? [new THREE.Vector3(48, 22, 0), new THREE.Vector3(-48, 22, 0), new THREE.Vector3(0, 36, 48), new THREE.Vector3(0, 3.2, -52)]
+            : [new THREE.Vector3(0, 3.2, 0), new THREE.Vector3(-90, 11.2, 0), new THREE.Vector3(90, 11.2, 0)];
       const pick = spots[Math.floor(Math.random() * spots.length)];
       powerCore.pos.copy(pick);
       coreGroup.position.copy(pick);
@@ -1699,7 +1699,8 @@ function updateHUD(dt) {
   radarCtx.stroke();
   radarCtx.beginPath(); radarCtx.arc(cx, cy, rad * 0.5, 0, Math.PI * 2); radarCtx.stroke();
 
-  const scale = rad / ARENA_HALF;
+  const radarRange = Math.max(arena.cfg.halfX || ARENA_HALF, arena.cfg.halfZ || ARENA_HALF);
+  const scale = rad / radarRange;
   const cos = Math.cos(-player.yaw), sin = Math.sin(-player.yaw);
   // Permanent corridor bulkheads on radar
   radarCtx.fillStyle = 'rgba(100, 116, 139, 0.72)';
@@ -1768,9 +1769,9 @@ function animate(now) {
   }
 
   if (game.state === 'menu') {
-    const a = now * 0.0003;
-    camera.position.set(Math.sin(a) * 56, 24, Math.cos(a) * 56);
-    camera.lookAt(0, 8, 0);
+    const a = now * 0.00028;
+    camera.position.set(Math.sin(a) * 95, 36, Math.cos(a) * 95);
+    camera.lookAt(0, 10, 0);
     renderer.render(scene, camera);
     return;
   }
